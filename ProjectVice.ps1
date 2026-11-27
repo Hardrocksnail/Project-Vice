@@ -70,6 +70,14 @@ function Test-Hags {
     $v = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -Name HwSchMode -ErrorAction SilentlyContinue).HwSchMode
     $v -eq 2
 }
+# git's output, or nothing; never an error. Windows PowerShell 5.1 makes what git writes to stderr
+# (such as "not a git repository" in a folder from a ZIP) an error that stops this script, even
+# with 2>$null, while $ErrorActionPreference is Stop.
+function Get-Git {
+    $ErrorActionPreference = 'SilentlyContinue'
+    if (-not (Get-Command git)) { return }
+    try { & git @args 2>$null } catch { }
+}
 function Test-Dlss { Test-Path (Join-Path $streamline 'sl.interposer.dll') }
 function Get-TomlStorage {
     $toml = Join-Path $repo 'victory.toml'
@@ -730,7 +738,7 @@ function Show-Status {
     (Find 'MenuInfo').Text = "The F1 menu's saved choices go over these settings: $($lines -join ', ')"
     $info = if (Test-Path -LiteralPath (Join-Path $repo 'Cargo.toml')) {
         $commit = ''
-        if (Get-Command git -ErrorAction SilentlyContinue) { $commit = (& git -C $repo log -1 --format='%h %cs' 2>$null) }
+        $commit = Get-Git -C $repo log -1 --format='%h %cs'
         $b = if (Test-Path $victory) { 'built' } else { 'not built yet (Build, above)' }
         "$repo  -  installed $commit, $b."
     } else { "$repo  -  not installed: Install clones it from $victoryUrl." }
@@ -738,7 +746,7 @@ function Show-Status {
     (Find 'UpdateBtn').IsEnabled = Test-Path -LiteralPath (Join-Path $repo '.git')
     (Find 'InstallBtn').IsEnabled = -not (Test-Path -LiteralPath (Join-Path $repo 'Cargo.toml'))
     (Find 'ArtInfo').Text = if ($script:artDir) { "$($script:artDir)  -  $($script:art.Count) pictures." } else { 'No pictures found: the drawn dusk.' }
-    $commit = if (Get-Command git -ErrorAction SilentlyContinue) { (& git -C $root log -1 --format='%h, %cs' 2>$null) } else { '' }
+    $commit = Get-Git -C $root log -1 --format='%h, %cs'
     (Find 'AboutVersion').Text = "A launcher for VIctory-NVIDIA-8GB.$(if ($commit) { " This copy: $commit." })"
     $toml = Get-TomlStorage
     (Find 'StoreInfo').Text = if ($s.Storage) { "$($s.Storage) (cache and data folders in it)" } elseif ($toml) { "From $toml" } else { "$env:LOCALAPPDATA\victory (the layer's default)" }
