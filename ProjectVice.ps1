@@ -173,6 +173,10 @@ if ($Play -or $DryRun) {
 }
 
 # ---- The window ---------------------------------------------------------------------------
+# A taskbar button of its own, with the window's icon: without an ID of its own the window goes
+# under powershell.exe's button, with PowerShell's icon. Set before there is a window.
+Add-Type -Namespace ProjectVice -Name Shell -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);'
+$null = [ProjectVice.Shell]::SetCurrentProcessExplicitAppUserModelID('Hardrocksnail.ProjectVice')
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -633,6 +637,16 @@ if ($logo) {
         }
         $win.Icon = Get-Picture $logo 64
     } catch { }
+}
+if (-not $win.Icon) {
+    # No logo.png: an icon drawn like the corner mark (VI on dark grey), for the taskbar and Alt+Tab.
+    $dv = New-Object Windows.Media.DrawingVisual; $dc = $dv.RenderOpen()
+    $dc.DrawRoundedRectangle([Windows.Media.SolidColorBrush]::new([Windows.Media.Color]::FromRgb(0x1E, 0x1E, 0x1E)), $null, [Windows.Rect]::new(0, 0, 64, 64), 11, 11)
+    $face = [Windows.Media.Typeface]::new([Windows.Media.FontFamily]::new('Segoe UI'), [Windows.FontStyles]::Normal, [Windows.FontWeights]::Black, [Windows.FontStretches]::Normal)
+    $text = [Windows.Media.FormattedText]::new('VI', [Globalization.CultureInfo]::InvariantCulture, [Windows.FlowDirection]::LeftToRight, $face, 34, [Windows.Media.Brushes]::White)
+    $dc.DrawText($text, [Windows.Point]::new((64 - $text.Width) / 2, (64 - $text.Height) / 2)); $dc.Close()
+    $icon = [Windows.Media.Imaging.RenderTargetBitmap]::new(64, 64, 96, 96, [Windows.Media.PixelFormats]::Pbgra32); $icon.Render($dv)
+    $win.Icon = $icon
 }
 # The pictures behind the GAME page and on its card (SETUP, Pictures): your own folder, else art\
 # beside ProjectVice.cmd (git-ignored), else assets\art; wide ones only (not a square logo).
