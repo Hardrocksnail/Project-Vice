@@ -660,6 +660,12 @@ function Show-Art($i) {
     $script:front = $next
     (Find 'CardImg').Source = $script:art[($script:artIndex + 1) % $script:art.Count]
 }
+# A colour of the top bar, as a resource the styles read. [Brush]::new, not New-Object: a value
+# New-Object made goes into the resources wrapped in a PSObject, and the window then fails to
+# show ("PSObject to Brush").
+function Set-Brush($key, $r, $g, $b) {
+    $win.Resources[$key] = [Windows.Media.SolidColorBrush]::new([Windows.Media.Color]::FromRgb($r, $g, $b))
+}
 function Read-Art {
     $found = Get-ArtFiles
     $script:artDir = $found[0]
@@ -670,16 +676,12 @@ function Read-Art {
     foreach ($n in 'Sky1', 'Sky2') { (Find $n).Visibility = if ($on) { 'Collapsed' } else { 'Visible' } }
     (Find 'Shade').Visibility = if ($on) { 'Visible' } else { 'Collapsed' }
     if ($on) {
-        $win.Resources['NavText'] = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0xDD, 0xD5, 0xEE))
-        $win.Resources['NavActive'] = [Windows.Media.Brushes]::White
-        $win.Resources['WinText'] = [Windows.Media.Brushes]::White
+        Set-Brush 'NavText' 0xDD 0xD5 0xEE; Set-Brush 'NavActive' 0xFF 0xFF 0xFF; Set-Brush 'WinText' 0xFF 0xFF 0xFF
         Show-Art 0
     } else {
         foreach ($n in 'BackA', 'BackB') { (Find $n).BeginAnimation([Windows.UIElement]::OpacityProperty, $null); (Find $n).Opacity = 0 }
         (Find 'CardImg').Source = $null
-        $win.Resources['NavText'] = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x3B, 0x33, 0x48))
-        $win.Resources['NavActive'] = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x0A, 0x0A, 0x0A))
-        $win.Resources['WinText'] = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x1A, 0x1A, 0x1A))
+        Set-Brush 'NavText' 0x3B 0x33 0x48; Set-Brush 'NavActive' 0x0A 0x0A 0x0A; Set-Brush 'WinText' 0x1A 0x1A 0x1A
     }
 }
 $s = Read-Settings
