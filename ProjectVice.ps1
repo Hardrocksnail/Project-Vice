@@ -717,7 +717,7 @@ function Show-Status {
     $info = if (Test-Path -LiteralPath (Join-Path $repo 'Cargo.toml')) {
         $commit = ''
         if (Get-Command git -ErrorAction SilentlyContinue) { $commit = (& git -C $repo log -1 --format='%h %cs' 2>$null) }
-        $b = if (Test-Path $victory) { 'built' } else { 'not built yet (GAME, Build)' }
+        $b = if (Test-Path $victory) { 'built' } else { 'not built yet (Build, above)' }
         "$repo  -  installed $commit, $b."
     } else { "$repo  -  not installed: Install clones it from $victoryUrl." }
     (Find 'DirInfo').Text = $info
@@ -776,9 +776,18 @@ $timer.Add_Tick({
         if ($script:warm.HasExited) { $script:warm = $null; Start-Game } else { (Find 'Status').Text = 'Warming up shaders and pipelines (its own window shows how far)...' }
     } elseif ($script:game) {
         if ($script:game.HasExited) {
-            $code = $script:game.ExitCode
+            $code = try { $script:game.ExitCode } catch { $null }
             (Find 'Status').Text = if ($null -ne $code) { "The game ended (code $code). Log: $log" } else { "The game ended. Log: $log" }
-            $script:game = $null; Set-Busy $false; $timer.Stop()
+            $script:game = $null; Set-Busy $false
+        }
+    } else {
+        # A game this window did not start, such as the one the F1 menu's SAVE AND RESTART starts
+        # again: shown as playing, so that Stop ends it too.
+        $p = Get-Process victory -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $victory -and $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+        if ($p) {
+            try { $null = $p.Handle } catch { }
+            $script:game = $p; Set-Busy $true
+            (Find 'Status').Text = "Playing (process $($p.Id), started again by the F1 menu or from outside this window). Stop ends it."
         }
     }
 })
@@ -798,6 +807,8 @@ $timer.Add_Tick({
 (Find 'StopBtn').Add_Click({
     foreach ($p in @($script:warm, $script:game)) { if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } }
     Get-Process victory -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $victory } | Stop-Process -Force -ErrorAction SilentlyContinue
+    # Forgotten, so that the timer does not start the game when a stopped warm-up ends.
+    $script:warm = $null; $script:game = $null; Set-Busy $false
     (Find 'Status').Text = 'Stopped.'
 })
 (Find 'LogBtn').Add_Click({ if (Test-Path $log) { Start-Process notepad.exe -ArgumentList "`"$log`"" } else { (Find 'Status').Text = 'No log yet.' } })
@@ -810,7 +821,7 @@ $timer.Add_Tick({
     if (-not (Test-Cargo)) { (Find 'Status').Text = 'Install Rust first: https://rustup.rs'; return }
     $cargo = Get-Cargo
     Start-Process -FilePath cmd.exe -ArgumentList "/c cd /d `"$repo`" && `"$cargo`" build --release --locked -p victory & pause" -WorkingDirectory $repo
-    (Find 'Status').Text = 'Building in its own window; press Build status again when it is done.'
+    (Find 'Status').Text = 'Building in its own window (a few minutes). When it says Finished, close it: SETUP then shows the build.'
 })
 (Find 'DlssBtn').Add_Click({
     Start-Process -FilePath (Join-Path $repo 'Get-NVIDIA-DLSS.cmd') -WorkingDirectory $repo
@@ -869,6 +880,7 @@ foreach ($n in @('NavGame') + @($panels.Keys)) {
 $win.Add_Activated({ Show-Status })
 $win.Add_Closing({ Write-Settings (Get-WindowSettings) })
 Show-Status; Show-PresetHint
+$timer.Start()   # always on: it also finds a game started outside the window
 (Find 'Status').Text = if (-not $s.Game -or -not (Test-Path -LiteralPath $s.Game)) { 'Choose your copy of the title in SETUP.' }
     elseif (-not (Test-Path $victory)) { 'Build the layer in SETUP (once).' }
     else {
