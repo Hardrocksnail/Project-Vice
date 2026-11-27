@@ -66,3 +66,7 @@ to a place stutters for a minute or two while its pipelines are made; the warm-u
 - `assets\background.jpg`: the backdrop. Your own `logo.png` and `background.jpg` beside
   `ProjectVice.cmd` replace the corner mark and the backdrop (git-ignored).
 - The window closes as usual; the title's own window may not end the title when closed: STOP does.
+
+## License
+
+GPL-3.0 (see [LICENSE](LICENSE)), as VIctory and VIctory-NVIDIA-8GB.
