@@ -4,7 +4,9 @@ param(
     # With -Play: `victory preload` first (the F1 menu's PRELOAD SHADERS).
     [switch]$Preload,
     # Show the switches the saved settings give, and exit.
-    [switch]$DryRun
+    [switch]$DryRun,
+    # Build the window without showing it, say what it found, and exit (for checks).
+    [switch]$Check
 )
 # Project Vice: a launcher for VIctory-NVIDIA-8GB (a fork of trustno1-coder/VIctory-NVIDIA with
 # settings for PCs with an 8 GB RTX card): one window with its settings, kept in settings.json
@@ -32,7 +34,7 @@ $defaults = [ordered]@{
     Game = ''; Preset = 'balanced'; Console = 'series-s'; Output = 'default'; FrameGen = 2
     Fix8GB = $false; BrightShadows = $true; Fullscreen = $false
     WarmUsed = $true; WarmAll = $false; LaunchArgs = ''; Switches = ''; Storage = ''
-    InstallDir = (Join-Path $PSScriptRoot 'VIctory-NVIDIA-8GB')
+    InstallDir = (Join-Path $PSScriptRoot 'VIctory-NVIDIA-8GB'); ArtDir = ''; ArtCredits = ''
 }
 function Read-Settings {
     $s = [ordered]@{}
@@ -150,7 +152,7 @@ if ($Play -or $DryRun) {
     if (-not $s.Game -or -not (Test-Path -LiteralPath $s.Game)) { Write-Host 'No game file chosen: start ProjectVice.cmd and choose it.'; if ($Play) { pause }; exit 1 }
     $v = Get-Switches $s
     if ($DryRun) { $v.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }; "victory.exe $(Get-RunArgs $s)"; exit 0 }
-    if (-not (Test-Path $victory)) { Write-Host "No $victory. Build it first (ProjectVice.cmd, GAME, Build)."; pause; exit 1 }
+    if (-not (Test-Path $victory)) { Write-Host "No $victory. Build it first (ProjectVice.cmd, SETUP, Build)."; pause; exit 1 }
     Set-Switches $v
     New-Item -ItemType Directory -Force -Path $logDir | Out-Null
     if ($Preload -or $env:VICTORY_PRELOAD -eq '1') {
@@ -306,6 +308,17 @@ $xaml = @'
         </ControlTemplate>
       </Setter.Value></Setter>
     </Style>
+    <Style x:Key="Arrow" TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Foreground" Value="White"/><Setter Property="FontSize" Value="30"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Width" Value="34"/><Setter Property="Height" Value="48"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="B" Background="#99000000"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-6,0,0"/></Border>
+          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#DD000000"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
     <Style x:Key="Box" TargetType="TextBox">
       <Setter Property="Background" Value="#0A0A0A"/><Setter Property="Foreground" Value="#E6E6E6"/>
       <Setter Property="BorderBrush" Value="#333333"/><Setter Property="CaretBrush" Value="White"/>
@@ -348,10 +361,28 @@ $xaml = @'
           <GradientStop Color="#E3B3B8" Offset="0.8"/><GradientStop Color="#E9C0A8" Offset="1"/>
         </LinearGradientBrush>
       </Grid.Background>
+      <Image x:Name="BackA" Stretch="UniformToFill" Opacity="0"/>
+      <Image x:Name="BackB" Stretch="UniformToFill" Opacity="0"/>
       <Path x:Name="Sky1" VerticalAlignment="Bottom" Height="330" Stretch="Fill" Fill="#7D6C98" Opacity="0.55"
             Data="M0,100 L0,52 L22,52 L22,30 L40,30 L40,58 L61,58 L61,18 L74,18 L74,8 L80,8 L80,18 L92,18 L92,46 L118,46 L118,26 L134,26 L134,60 L156,60 L156,14 L170,14 L170,40 L196,40 L196,22 L214,22 L214,55 L240,55 L240,34 L262,34 L262,64 L286,64 L286,28 L300,28 L300,100 Z"/>
       <Path x:Name="Sky2" VerticalAlignment="Bottom" Height="190" Stretch="Fill" Fill="#5B4C74" Opacity="0.8"
             Data="M0,100 L0,62 L30,62 L30,40 L52,40 L52,70 L80,70 L80,48 L104,48 L104,30 L122,30 L122,66 L150,66 L150,44 L176,44 L176,72 L204,72 L204,36 L224,36 L224,58 L252,58 L252,46 L276,46 L276,68 L300,68 L300,100 Z"/>
+      <Grid x:Name="Shade" Visibility="Collapsed" IsHitTestVisible="False">
+        <Border>
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+              <GradientStop Color="#A0000000" Offset="0"/><GradientStop Color="#38000000" Offset="0.5"/><GradientStop Color="#08000000" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Border Height="120" VerticalAlignment="Top">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="#90000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+      </Grid>
 
       <DockPanel>
         <!-- The top bar: the sections and the window's own buttons. -->
@@ -365,12 +396,13 @@ $xaml = @'
             <RadioButton x:Name="NavGame" GroupName="Nav" Style="{StaticResource TopNav}" Content="GAME" IsChecked="True"/>
             <RadioButton x:Name="NavGraphics" GroupName="Nav" Style="{StaticResource TopNav}" Content="GRAPHICS"/>
             <RadioButton x:Name="NavLaunch" GroupName="Nav" Style="{StaticResource TopNav}" Content="LAUNCH"/>
-            <RadioButton x:Name="NavStorage" GroupName="Nav" Style="{StaticResource TopNav}" Content="STORAGE"/>
+            <RadioButton x:Name="NavStorage" GroupName="Nav" Style="{StaticResource TopNav}" Content="SETUP"/>
+            <RadioButton x:Name="NavAbout" GroupName="Nav" Style="{StaticResource TopNav}" Content="ABOUT"/>
           </StackPanel>
         </DockPanel>
 
         <Grid>
-          <!-- GAME: the title, PLAY and a card with this PC's state. -->
+          <!-- GAME: the title and PLAY, and a card of pictures with a link. -->
           <Grid x:Name="PanelGame" Margin="60,20,40,30">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="440"/></Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,30,40">
@@ -391,25 +423,16 @@ $xaml = @'
                 <TextBlock x:Name="Status" Foreground="#E6E6E6" TextWrapping="Wrap"/>
               </Border>
             </StackPanel>
-            <Border Grid.Column="1" Background="#000000" VerticalAlignment="Center" Padding="22,18">
+            <Border Grid.Column="1" Background="#000000" VerticalAlignment="Center">
               <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.5"/></Border.Effect>
               <StackPanel>
-                <TextBlock Text="YOUR COPY" Foreground="#FCAF17" FontWeight="Bold" FontSize="12"/>
-                <TextBlock Style="{StaticResource Hint}" Text="game_scarlett_master.exe of your own dump of the title's Xbox Series build 1.0.2.1."/>
-                <DockPanel Margin="0,8,0,0">
-                  <Button x:Name="BrowseBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Choose..." Margin="8,0,0,0"/>
-                  <TextBox x:Name="GameBox" Style="{StaticResource Box}"/>
-                </DockPanel>
-                <TextBlock Text="THIS PC" Foreground="#FCAF17" FontWeight="Bold" FontSize="12" Margin="0,20,0,0"/>
-                <DockPanel Margin="0,6,0,0">
-                  <Button x:Name="BuildBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Build" VerticalAlignment="Top" Margin="8,0,0,0"/>
-                  <TextBlock x:Name="BuildInfo" Style="{StaticResource Hint}"/>
-                </DockPanel>
-                <DockPanel Margin="0,10,0,0">
-                  <Button x:Name="DlssBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Get NVIDIA files" VerticalAlignment="Top" Margin="8,0,0,0"/>
-                  <TextBlock x:Name="DlssInfo" Style="{StaticResource Hint}"/>
-                </DockPanel>
-                <TextBlock x:Name="GitHubLink" Text="Project Vice on GitHub" Foreground="White" FontWeight="Bold" Margin="0,22,0,0" Cursor="Hand"/>
+                <TextBlock Text="PROJECT VICE" Foreground="#FCAF17" FontWeight="Bold" FontSize="13" HorizontalAlignment="Center" Margin="0,12,0,10"/>
+                <Grid Margin="16,0,16,0" Height="232" ClipToBounds="True" Background="#111111">
+                  <Image x:Name="CardImg" Stretch="UniformToFill"/>
+                  <Button x:Name="CardPrev" Style="{StaticResource Arrow}" HorizontalAlignment="Left" Content="&#x2039;"/>
+                  <Button x:Name="CardNext" Style="{StaticResource Arrow}" HorizontalAlignment="Right" Content="&#x203A;"/>
+                </Grid>
+                <TextBlock x:Name="GitHubLink" Text="Find out more on GitHub" Foreground="White" FontWeight="Bold" Margin="16,12,16,16" Cursor="Hand"/>
               </StackPanel>
             </Border>
           </Grid>
@@ -506,8 +529,26 @@ $xaml = @'
                 </StackPanel>
 
                 <StackPanel x:Name="PanelStorage" Visibility="Collapsed">
-                  <TextBlock Style="{StaticResource Head}" Text="STORAGE"/>
+                  <TextBlock Style="{StaticResource Head}" Text="SETUP"/>
                   <Border Style="{StaticResource Card}"><StackPanel>
+                    <Border Style="{StaticResource Line}"><StackPanel>
+                      <TextBlock Style="{StaticResource Label}" Text="Your copy"/>
+                      <TextBlock Style="{StaticResource Hint}" Text="game_scarlett_master.exe of your own dump of the title's Xbox Series build 1.0.2.1."/>
+                      <DockPanel Margin="0,8,0,0">
+                        <Button x:Name="BrowseBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Choose..." Margin="8,0,0,0"/>
+                        <TextBox x:Name="GameBox" Style="{StaticResource Box}"/>
+                      </DockPanel>
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource Line}"><DockPanel>
+                      <Button x:Name="BuildBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Build" VerticalAlignment="Center"/>
+                      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Build"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="The layer is built with Rust and the C++ build tools, once, on this PC."/>
+                        <TextBlock x:Name="BuildInfo" Style="{StaticResource Hint}"/></StackPanel>
+                    </DockPanel></Border>
+                    <Border Style="{StaticResource Line}"><DockPanel>
+                      <Button x:Name="DlssBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Get NVIDIA files" VerticalAlignment="Center"/>
+                      <StackPanel><TextBlock Style="{StaticResource Label}" Text="DLSS and frame generation"/><TextBlock x:Name="DlssInfo" Style="{StaticResource Hint}"/></StackPanel>
+                    </DockPanel></Border>
                     <Border Style="{StaticResource Line}"><DockPanel>
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="InstallBtn" Style="{StaticResource Btn}" Content="Install" Margin="0,0,8,0"/>
@@ -515,7 +556,7 @@ $xaml = @'
                         <Button x:Name="DirBtn" Style="{StaticResource Btn}" Content="Change..."/>
                       </StackPanel>
                       <StackPanel><TextBlock Style="{StaticResource Label}" Text="VIctory-NVIDIA-8GB folder"/>
-                        <TextBlock Style="{StaticResource Hint}" Text="The layer Project Vice starts. Install clones it from GitHub (git), Update pulls the newest; then Build on the GAME page."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="The layer Project Vice starts. Install clones it from GitHub (git), Update pulls the newest; then Build, above."/>
                         <TextBlock x:Name="DirInfo" Style="{StaticResource Hint}"/></StackPanel>
                     </DockPanel></Border>
                     <Border Style="{StaticResource Line}" BorderThickness="0"><DockPanel>
@@ -525,6 +566,44 @@ $xaml = @'
                       </StackPanel>
                       <StackPanel><TextBlock Style="{StaticResource Label}" Text="Caches and saves"/><TextBlock x:Name="StoreInfo" Style="{StaticResource Hint}"/></StackPanel>
                     </DockPanel></Border>
+                    <Border Style="{StaticResource Line}" BorderThickness="0"><DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="ArtReset" Style="{StaticResource Btn}" Content="Default" Margin="0,0,8,0"/>
+                        <Button x:Name="ArtBtn" Style="{StaticResource Btn}" Content="Change..."/>
+                      </StackPanel>
+                      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Pictures"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Behind the GAME page and on its card: a folder of your own pictures (shown on this PC only), else art beside ProjectVice.cmd, else assets\art."/>
+                        <TextBlock x:Name="ArtInfo" Style="{StaticResource Hint}"/></StackPanel>
+                    </DockPanel></Border>
+                  </StackPanel></Border>
+                </StackPanel>
+
+                <StackPanel x:Name="PanelAbout" Visibility="Collapsed">
+                  <TextBlock Style="{StaticResource Head}" Text="ABOUT"/>
+                  <Border Style="{StaticResource Card}"><StackPanel>
+                    <Border Style="{StaticResource Line}"><StackPanel>
+                      <TextBlock Style="{StaticResource Label}" Text="Project Vice"/>
+                      <TextBlock x:Name="AboutVersion" Style="{StaticResource Hint}"/>
+                      <TextBlock x:Name="AboutProject" Text="github.com/Hardrocksnail/Project-Vice" Foreground="#FCAF17" Cursor="Hand" Margin="0,4,0,0"/>
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource Line}"><StackPanel>
+                      <TextBlock Style="{StaticResource Label}" Text="Built on"/>
+                      <TextBlock Style="{StaticResource Hint}" Text="VIctory by Marvisak and its contributors, fxceless/victory-fork, codec-d/cool_fox, readmet3xt-lab/foxhound, trustno1-coder/VIctory-NVIDIA and VIctory-NVIDIA-8GB: GPL-3.0, as Project Vice."/>
+                      <TextBlock x:Name="AboutFork" Text="github.com/Hardrocksnail/VIctory-NVIDIA-8GB" Foreground="#FCAF17" Cursor="Hand" Margin="0,4,0,0"/>
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource Line}"><StackPanel>
+                      <TextBlock Style="{StaticResource Label}" Text="NVIDIA DLSS and frame generation"/>
+                      <TextBlock Style="{StaticResource Hint}" Text="NVIDIA's files, fetched from NVIDIA's own GitHub (Streamline) under NVIDIA's licences; never part of this repository."/>
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource Line}"><StackPanel>
+                      <TextBlock Style="{StaticResource Label}" Text="Pictures"/>
+                      <TextBlock Style="{StaticResource Hint}" Text="The pictures in assets\art were made with AI for Project Vice."/>
+                      <TextBlock Style="{StaticResource Hint}" Text="Credits for your own pictures (kept on this PC, in settings.json):" Margin="0,8,0,0"/>
+                      <TextBox x:Name="ArtCreditsBox" Style="{StaticResource Box}" Margin="0,6,0,0" AcceptsReturn="True" Height="56" TextWrapping="Wrap"/>
+                    </StackPanel></Border>
+                    <Border Style="{StaticResource Line}" BorderThickness="0">
+                      <TextBlock Style="{StaticResource Hint}" Text="Not affiliated with Rockstar Games, Take-Two Interactive or NVIDIA. No game files, code or assets are included: you need your own copy of the title. The title's names and pictures belong to their owners."/>
+                    </Border>
                   </StackPanel></Border>
                 </StackPanel>
               </Grid>
@@ -555,21 +634,61 @@ if ($logo) {
         $win.Icon = Get-Picture $logo 64
     } catch { }
 }
-$background = @('background.jpg', 'background.png', 'assets\background.jpg') | ForEach-Object { Join-Path $root $_ } |
-    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-if ($background) {
-    try {
-        $brush = New-Object Windows.Media.ImageBrush (Get-Picture $background 2560)
-        $brush.Stretch = 'UniformToFill'
-        (Find 'Main').Background = $brush
-        (Find 'Sky1').Visibility = 'Collapsed'; (Find 'Sky2').Visibility = 'Collapsed'
+# The pictures behind the GAME page and on its card (SETUP, Pictures): your own folder, else art\
+# beside ProjectVice.cmd (git-ignored), else assets\art; wide ones only (not a square logo).
+function Get-ArtFiles {
+    $dirs = @()
+    if ($s.ArtDir) { $dirs += [string]$s.ArtDir }
+    $dirs += (Join-Path $root 'art'), (Join-Path $root 'assets\art')
+    foreach ($d in $dirs) {
+        if (-not (Test-Path -LiteralPath $d)) { continue }
+        $files = @(Get-ChildItem -LiteralPath $d -File | Where-Object { $_.Extension -match '^\.(jpg|jpeg|png|webp)$' } |
+            Sort-Object Name | ForEach-Object { $_.FullName })
+        if ($files.Count) { return , @($d, $files) }
+    }
+    , @($null, @())
+}
+$script:art = @(); $script:artDir = $null; $script:artIndex = 0; $script:front = 'BackA'
+function Show-Art($i) {
+    if (-not $script:art.Count) { return }
+    $script:artIndex = (($i % $script:art.Count) + $script:art.Count) % $script:art.Count
+    $next = if ($script:front -eq 'BackA') { 'BackB' } else { 'BackA' }
+    (Find $next).Source = $script:art[$script:artIndex]
+    $time = [Windows.Duration]([TimeSpan]::FromSeconds(1.2))
+    (Find $next).BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Object Windows.Media.Animation.DoubleAnimation -ArgumentList 1.0, $time))
+    (Find $script:front).BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Object Windows.Media.Animation.DoubleAnimation -ArgumentList 0.0, $time))
+    $script:front = $next
+    (Find 'CardImg').Source = $script:art[($script:artIndex + 1) % $script:art.Count]
+}
+function Read-Art {
+    $found = Get-ArtFiles
+    $script:artDir = $found[0]
+    $script:art = @(foreach ($f in $found[1]) {
+        try { $b = Get-Picture $f 1920; if ($b.PixelWidth -gt 1.3 * $b.PixelHeight) { $b } } catch { }
+    })
+    $on = $script:art.Count -gt 0
+    foreach ($n in 'Sky1', 'Sky2') { (Find $n).Visibility = if ($on) { 'Collapsed' } else { 'Visible' } }
+    (Find 'Shade').Visibility = if ($on) { 'Visible' } else { 'Collapsed' }
+    if ($on) {
         $win.Resources['NavText'] = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0xDD, 0xD5, 0xEE))
         $win.Resources['NavActive'] = [Windows.Media.Brushes]::White
         $win.Resources['WinText'] = [Windows.Media.Brushes]::White
-    } catch { }
+        Show-Art 0
+    } else {
+        foreach ($n in 'BackA', 'BackB') { (Find $n).BeginAnimation([Windows.UIElement]::OpacityProperty, $null); (Find $n).Opacity = 0 }
+        (Find 'CardImg').Source = $null
+        $win.Resources['NavText'] = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x3B, 0x33, 0x48))
+        $win.Resources['NavActive'] = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x0A, 0x0A, 0x0A))
+        $win.Resources['WinText'] = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(0x1A, 0x1A, 0x1A))
+    }
 }
 $s = Read-Settings
 Set-Paths $s.InstallDir
+Read-Art
+$artTimer = New-Object Windows.Threading.DispatcherTimer
+$artTimer.Interval = [TimeSpan]::FromSeconds(9)
+$artTimer.Add_Tick({ Show-Art ($script:artIndex + 1) })
+$artTimer.Start()
 
 # Output resolution buttons, made here from $outputs.
 $outButtons = @{}
@@ -602,6 +721,9 @@ function Show-Status {
     (Find 'DirInfo').Text = $info
     (Find 'UpdateBtn').IsEnabled = Test-Path -LiteralPath (Join-Path $repo '.git')
     (Find 'InstallBtn').IsEnabled = -not (Test-Path -LiteralPath (Join-Path $repo 'Cargo.toml'))
+    (Find 'ArtInfo').Text = if ($script:artDir) { "$($script:artDir)  -  $($script:art.Count) pictures." } else { 'No pictures found: the drawn dusk.' }
+    $commit = if (Get-Command git -ErrorAction SilentlyContinue) { (& git -C $root log -1 --format='%h, %cs' 2>$null) } else { '' }
+    (Find 'AboutVersion').Text = "A launcher for VIctory-NVIDIA-8GB.$(if ($commit) { " This copy: $commit." })"
     $toml = Get-TomlStorage
     (Find 'StoreInfo').Text = if ($s.Storage) { "$($s.Storage) (cache and data folders in it)" } elseif ($toml) { "From $toml" } else { "$env:LOCALAPPDATA\victory (the layer's default)" }
 }
@@ -620,6 +742,7 @@ switch ([int]$s.FrameGen) { 0 { (Find 'F0').IsChecked = $true } 3 { (Find 'F3').
 (Find 'Fix8').IsChecked = [bool]$s.Fix8GB; (Find 'Bright').IsChecked = [bool]$s.BrightShadows; (Find 'Full').IsChecked = [bool]$s.Fullscreen
 (Find 'WarmUsed').IsChecked = [bool]$s.WarmUsed; (Find 'WarmAll').IsChecked = [bool]$s.WarmAll
 (Find 'ArgsBox').Text = [string]$s.LaunchArgs; (Find 'SwitchBox').Text = [string]$s.Switches
+(Find 'ArtCreditsBox').Text = [string]$s.ArtCredits
 
 # The window into the settings.
 function Get-WindowSettings {
@@ -631,6 +754,7 @@ function Get-WindowSettings {
     $s.Fix8GB = [bool](Find 'Fix8').IsChecked; $s.BrightShadows = [bool](Find 'Bright').IsChecked; $s.Fullscreen = [bool](Find 'Full').IsChecked
     $s.WarmUsed = [bool](Find 'WarmUsed').IsChecked; $s.WarmAll = [bool](Find 'WarmAll').IsChecked
     $s.LaunchArgs = (Find 'ArgsBox').Text.Trim(); $s.Switches = (Find 'SwitchBox').Text
+    $s.ArtCredits = (Find 'ArtCreditsBox').Text
     $s
 }
 
@@ -697,6 +821,16 @@ $timer.Add_Tick({
     if ($d.ShowDialog() -eq 'OK') { $s.Storage = $d.SelectedPath; Show-Status }
 })
 (Find 'StoreReset').Add_Click({ $s.Storage = ''; Show-Status })
+(Find 'CardPrev').Add_Click({ Show-Art ($script:artIndex - 1); $artTimer.Stop(); $artTimer.Start() })
+(Find 'CardNext').Add_Click({ Show-Art ($script:artIndex + 1); $artTimer.Stop(); $artTimer.Start() })
+(Find 'ArtBtn').Add_Click({
+    $d = New-Object Windows.Forms.FolderBrowserDialog
+    $d.Description = 'A folder of your own pictures for the GAME page (shown on this PC only).'
+    if ($d.ShowDialog() -eq 'OK') { $s.ArtDir = $d.SelectedPath; Write-Settings $s; Read-Art; Show-Status }
+})
+(Find 'ArtReset').Add_Click({ $s.ArtDir = ''; Write-Settings $s; Read-Art; Show-Status })
+(Find 'AboutProject').Add_MouseLeftButtonUp({ Start-Process $projectUrl })
+(Find 'AboutFork').Add_MouseLeftButtonUp({ Start-Process $victoryUrl })
 (Find 'DirBtn').Add_Click({
     $d = New-Object Windows.Forms.FolderBrowserDialog
     $d.Description = 'The VIctory-NVIDIA-8GB folder (with Cargo.toml), or an empty folder for Install.'
@@ -706,14 +840,14 @@ $timer.Add_Tick({
 (Find 'InstallBtn').Add_Click({
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { (Find 'Status').Text = 'Install Git first: https://git-scm.com'; return }
     Start-Process -FilePath cmd.exe -ArgumentList "/c git clone $victoryUrl `"$repo`" & pause"
-    (Find 'Status').Text = 'Cloning in its own window; then Build on the GAME page.'
+    (Find 'Status').Text = 'Cloning in its own window; then Build, in SETUP.'
 })
 (Find 'UpdateBtn').Add_Click({
     Start-Process -FilePath cmd.exe -ArgumentList "/c git -C `"$repo`" pull --ff-only & pause"
-    (Find 'Status').Text = 'Updating in its own window; then Build on the GAME page.'
+    (Find 'Status').Text = 'Updating in its own window; then Build, in SETUP.'
 })
 foreach ($n in 'PFast', 'PBal', 'PBest') { (Find $n).Add_Checked({ Show-PresetHint }) }
-$panels = @{ NavGraphics = 'PanelGraphics'; NavLaunch = 'PanelLaunch'; NavStorage = 'PanelStorage' }
+$panels = @{ NavGraphics = 'PanelGraphics'; NavLaunch = 'PanelLaunch'; NavStorage = 'PanelStorage'; NavAbout = 'PanelAbout' }
 foreach ($n in @('NavGame') + @($panels.Keys)) {
     (Find $n).Add_Checked({
         param($sender)
@@ -733,5 +867,20 @@ foreach ($n in @('NavGame') + @($panels.Keys)) {
 $win.Add_Activated({ Show-Status })
 $win.Add_Closing({ Write-Settings (Get-WindowSettings) })
 Show-Status; Show-PresetHint
-(Find 'Status').Text = 'Settings are kept for the next start. F1 in the game: the settings menu.'
+(Find 'Status').Text = if (-not $s.Game -or -not (Test-Path -LiteralPath $s.Game)) { 'Choose your copy of the title in SETUP.' }
+    elseif (-not (Test-Path $victory)) { 'Build the layer in SETUP (once).' }
+    else {
+        $c = if ($s.Console -eq 'series-x') { 'Series X' } else { 'Series S' }
+        $d = if (Test-Dlss) { "DLSS $($modes[[string]$s.Preset])" } else { 'no DLSS' }
+        $f = if ((Test-Dlss) -and (Test-Hags) -and [int]$s.FrameGen -gt 0) { "frame generation $([int]$s.FrameGen)x" } else { 'no frame generation' }
+        "Ready: $c, $d, $f. F1 in the game is the settings menu."
+    }
+if ($Check) {
+    "window: $($win.Title); pages: $((@('PanelGame', 'PanelGraphics', 'PanelLaunch', 'PanelStorage', 'PanelAbout') | Where-Object { Find $_ }).Count) of 5"
+    "pictures: $($script:art.Count) from $($script:artDir)"
+    "status: $((Find 'Status').Text)"
+    "credits: $((Find 'ArtCreditsBox').Text)"
+    "logo: $([bool]$logo); window icon: $([bool]$win.Icon)"
+    exit 0
+}
 $null = $win.ShowDialog()

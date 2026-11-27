@@ -9,7 +9,8 @@ game files, code or assets: you need your own copy of the title.**
 
 ## What it does
 
-- A library sidebar, the GAME, GRAPHICS, LAUNCH and STORAGE pages, and a Play button.
+- A library sidebar, the GAME, GRAPHICS, LAUNCH, SETUP and ABOUT pages, and a Play button over
+  pictures that fade into each other, with a card of them beside it.
 - Installs VIctory-NVIDIA-8GB (`git clone`), updates it (`git pull`), builds it (`cargo build`)
   and fetches NVIDIA's DLSS files when you ask (that repository's `Get-NVIDIA-DLSS.cmd`, from
   NVIDIA's own GitHub).
@@ -29,10 +30,10 @@ game files, code or assets: you need your own copy of the title.**
 ## Getting started
 
 1. Download or clone this repository and double-click `ProjectVice.cmd`.
-2. STORAGE: **Install** clones VIctory-NVIDIA-8GB beside Project Vice, or **Change...** picks a
+2. SETUP: **Install** clones VIctory-NVIDIA-8GB beside Project Vice, or **Change...** picks a
    folder where you have it already.
-3. GAME: **Build** (a few minutes, once), **Choose...** your `game_scarlett_master.exe`, and if you
-   want DLSS, **Get NVIDIA files**.
+3. SETUP: **Build** (a few minutes, once), **Choose...** your `game_scarlett_master.exe`, and if
+   you want DLSS, **Get NVIDIA files**.
 4. **PLAY**.
 
 ## The settings
@@ -63,8 +64,10 @@ to a place stutters for a minute or two while its pipelines are made; the warm-u
 
 - `settings.json` beside `ProjectVice.cmd`: your settings (git-ignored).
 - `%LOCALAPPDATA%\ProjectVice\logs\game.err.log`: the title's log of the last start.
-- `assets\background.jpg`: the backdrop. Your own `logo.png` and `background.jpg` beside
-  `ProjectVice.cmd` replace the corner mark and the backdrop (git-ignored).
+- `assets\art`: the pictures of the GAME page, made with AI for Project Vice. Your own pictures
+  (SETUP, Pictures: a folder of your choice, or `art` beside `ProjectVice.cmd`) are shown
+  instead, on your PC only; their credits go on the ABOUT page. Your own `logo.png` beside
+  `ProjectVice.cmd` replaces the corner mark. All of these are git-ignored.
 - The window closes as usual; the title's own window may not end the title when closed: STOP does.
 
 ## License
