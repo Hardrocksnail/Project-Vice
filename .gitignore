@@ -1,5 +1,8 @@
-# Your settings (game path, folders) and logs stay on your PC
+# Your settings (game path, folders, library) and playtime stay on your PC
 /settings.json
+/stats.json
+# Ports connected by their GitHub address
+/ports/
 # Your own pictures, if you add them beside ProjectVice.cmd
 /logo.png
 /logo.ico

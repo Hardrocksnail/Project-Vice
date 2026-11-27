@@ -1,21 +1,30 @@
 # Project Vice
 
-A launcher for [VIctory-NVIDIA-8GB](https://github.com/Hardrocksnail/VIctory-NVIDIA-8GB), the
-compatibility layer that runs an Xbox Series title natively on Windows from your own dump, with
-settings for PCs with an **8 GB RTX card and about 32 GB of RAM**.
+A launcher for VIctory ports: compatibility layers that run an Xbox Series title natively on
+Windows from your own dump. It comes set up for
+[VIctory-NVIDIA-8GB](https://github.com/Hardrocksnail/VIctory-NVIDIA-8GB), with settings for PCs
+with an **8 GB RTX card and about 32 GB of RAM**, and you can connect other ports beside it.
 
 **Not affiliated with Rockstar Games, Take-Two Interactive or NVIDIA. This repository contains no
 game files, code or assets: you need your own copy of the title.**
 
 ## What it does
 
-- A library sidebar, the GAME, GRAPHICS, LAUNCH, SETUP and ABOUT pages, and a Play button over
-  pictures that fade into each other, with a card of them beside it.
-- Installs VIctory-NVIDIA-8GB (`git clone`), updates it (`git pull`), builds it (`cargo build`)
-  and fetches NVIDIA's DLSS files when you ask (that repository's `Get-NVIDIA-DLSS.cmd`, from
-  NVIDIA's own GitHub).
+- An introduction on the first start (and from ABOUT): what a port is, how to connect one, how to
+  set it up and play.
+- A library of the ports you connect, with covers, search and a Play, Build or Download button on
+  each; the sidebar lists them and the downloads and builds that are running.
+- The GAME page: the chosen port's name, your playtime in it, Play, and news and updates: the
+  newest commits of your ports (`git fetch` when Project Vice starts, or Check now), with an
+  Update button when the chosen port has new ones.
+- Connects a port by its GitHub address (cloned into `ports\owner-name` beside Project Vice and
+  built) or a folder where you have one; updates it (`git pull`), builds it (`cargo build`) and
+  fetches NVIDIA's DLSS files when you ask (the port's `Get-NVIDIA-DLSS.cmd`, from NVIDIA's own
+  GitHub). Each runs in a window of its own, which stays open if something goes wrong.
 - Starts the title with the settings below. The F1 menu in the game keeps working: its SAVE AND
   RESTART NOW starts the title again through Project Vice.
+
+A port is code that you build and run on your PC: connect only ports whose source you trust.
 
 ## What you need
 
@@ -29,11 +38,12 @@ game files, code or assets: you need your own copy of the title.**
 
 ## Getting started
 
-1. Download or clone this repository and double-click `ProjectVice.cmd`.
-2. SETUP: **Install** clones VIctory-NVIDIA-8GB beside Project Vice, or **Change...** picks a
-   folder where you have it already.
-3. SETUP: **Build** (a few minutes, once), **Choose...** your `game_scarlett_master.exe`, and if
-   you want DLSS, **Get NVIDIA files**.
+1. Download or clone this repository and double-click `ProjectVice.cmd`. The introduction shows
+   the rest.
+2. LIBRARY: VIctory-NVIDIA-8GB is there; **Download** fetches and builds it. **Connect a port**
+   adds another by its GitHub address, or a folder where you have one.
+3. SETUP: **Choose...** your `game_scarlett_master.exe`, and if you want DLSS, **Get NVIDIA
+   files**. **Build** builds the chosen port again (a few minutes).
 4. **PLAY**.
 
 ## The settings
@@ -62,7 +72,11 @@ to a place stutters for a minute or two while its pipelines are made; the warm-u
 
 ## Files
 
-- `settings.json` beside `ProjectVice.cmd`: your settings (git-ignored).
+- `settings.json` beside `ProjectVice.cmd`: your settings and library; `stats.json`: your
+  playtime in each port, and the fps of its last session in the game world (both git-ignored).
+- `ports\`: the ports connected by their GitHub address (git-ignored).
+- Animations (ABOUT): Like Windows follows Windows' animation effects; On and Off choose for
+  Project Vice alone.
 - `%LOCALAPPDATA%\ProjectVice\logs\game.err.log`: the title's log of the last start.
 - `assets\art`: the pictures of the GAME page, made with AI for Project Vice. Your own pictures
   (SETUP, Pictures: a folder of your choice, or `art` beside `ProjectVice.cmd`) are shown
