@@ -1,0 +1,9 @@
+# Your settings (game path, folders) and logs stay on your PC
+/settings.json
+# Your own pictures, if you add them beside ProjectVice.cmd
+/logo.png
+/logo.ico
+/background.jpg
+/background.png
+# The default place Install clones VIctory-NVIDIA-8GB into
+/VIctory-NVIDIA-8GB/
