@@ -170,7 +170,10 @@ function Get-Switches($s) {
     }
     $dlss = 'off'
     if (Test-Dlss) {
-        $dlss = $modes[[string]$s.Preset]
+        # Best quality (DLAA) is Series X only: with the Series S profile, the four starts with it on
+        # 2026-11-28 stopped in the title's own start (Game Init). Settings that ask for it there get Balanced.
+        $preset = if ($s.Console -ne 'series-x' -and [string]$s.Preset -eq 'best') { 'balanced' } else { [string]$s.Preset }
+        $dlss = $modes[$preset]
         $v.VICTORY_DLSS = '1'; $v.VICTORY_DLSS_MODE = $dlss; $v.VICTORY_STREAMLINE_DIR = $streamline
         if ((Test-Hags) -and [int]$s.FrameGen -gt 0) {
             $v.VICTORY_FRAMEGEN = '1'; $v.VICTORY_FRAMEGEN_X = [string][int]$s.FrameGen; $v.VICTORY_TEXTURE_ROOM_PERCENT = '80'
@@ -362,6 +365,7 @@ $xaml = @'
               <Setter TargetName="B" Property="Background" Value="#FCAF17"/><Setter TargetName="B" Property="BorderBrush" Value="#FCAF17"/>
               <Setter Property="Foreground" Value="#0D0D0D"/>
             </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.35"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value></Setter>
@@ -1183,13 +1187,23 @@ function Show-Status {
 function Show-PresetHint {
     $t = @{ fast = 'DLSS Performance: the scene at half the output size, scaled up.'; balanced = 'DLSS Quality: the scene at two thirds, scaled up (720p to 1080p in Series S).'; best = 'DLAA: the scene at the full output size, DLSS only smooths it (slowest).' }
     $p = if ((Find 'PFast').IsChecked) { 'fast' } elseif ((Find 'PBest').IsChecked) { 'best' } else { 'balanced' }
-    (Find 'PresetHint').Text = $t[$p] + $(if (-not (Test-Dlss)) { ' Without NVIDIA''s files: the title''s own upscaling for every preset.' } else { '' })
+    (Find 'PresetHint').Text = $t[$p] + $(if (-not (Test-Dlss)) { ' Without NVIDIA''s files: the title''s own upscaling for every preset.' } else { '' }) +
+        $(if (-not (Find 'CX').IsChecked) { ' Best quality is for Series X: with the Series S profile the game stopped as it started.' } else { '' })
+}
+# Best quality (DLAA) only with the Series X profile (Get-Switches): with Series S it is greyed out, and
+# chosen before, it becomes Balanced.
+function Set-PresetForConsole {
+    $seriesS = -not (Find 'CX').IsChecked
+    if ($seriesS -and (Find 'PBest').IsChecked) { (Find 'PBal').IsChecked = $true }
+    (Find 'PBest').IsEnabled = -not $seriesS
 }
 
 # Settings into the window.
 (Find 'GameBox').Text = [string]$s.Game
+if ($s.Console -ne 'series-x' -and [string]$s.Preset -eq 'best') { $s.Preset = 'balanced' }   # Set-PresetForConsole
 switch ([string]$s.Preset) { 'fast' { (Find 'PFast').IsChecked = $true } 'best' { (Find 'PBest').IsChecked = $true } default { (Find 'PBal').IsChecked = $true } }
 if ($s.Console -eq 'series-x') { (Find 'CX').IsChecked = $true } else { (Find 'CS').IsChecked = $true }
+Set-PresetForConsole
 $o = [string]$s.Output; if (-not $outButtons.ContainsKey($o)) { $o = 'default' }; $outButtons[$o].IsChecked = $true
 switch ([int]$s.FrameGen) { 0 { (Find 'F0').IsChecked = $true } 3 { (Find 'F3').IsChecked = $true } 4 { (Find 'F4').IsChecked = $true } default { (Find 'F2').IsChecked = $true } }
 (Find 'Fix8').IsChecked = [bool]$s.Fix8GB; (Find 'Bright').IsChecked = [bool]$s.BrightShadows; (Find 'Full').IsChecked = [bool]$s.Fullscreen
@@ -1857,6 +1871,7 @@ $win.Add_PreviewKeyDown({
 })
 
 foreach ($n in 'PFast', 'PBal', 'PBest') { (Find $n).Add_Checked({ Show-PresetHint }) }
+foreach ($n in 'CS', 'CX') { (Find $n).Add_Checked({ Set-PresetForConsole; Show-PresetHint }) }
 $panels = @{ NavLibrary = 'PanelLibrary'; NavGraphics = 'PanelGraphics'; NavLaunch = 'PanelLaunch'; NavStorage = 'PanelStorage'; NavAbout = 'PanelAbout' }
 foreach ($n in @('NavGame') + @($panels.Keys)) {
     (Find $n).Add_Checked({
