@@ -162,6 +162,11 @@ function Get-Switches($s) {
         # 325d0ff9): no black faces from shadow rays that hit leftovers. A translation switch: the next run translates.
         VICTORY_RT_MISS = '1'
         VICTORY_EARLY_DEPTH = '1'; VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298'; VICTORY_PIPELINE_BOOK = '1'
+        # As PLAY_8GB.cmd since VIctory-NVIDIA-8GB d6952d60, measured on an RTX 4060 Laptop (Series S, DLSS Quality,
+        # 2x frame generation): the same fps, some 0.6 GB less at the peak. Render targets keep 1600 MB of the card,
+        # not 3072, which in the Series S profile kept 1831 MB from the textures; the other four give memory back.
+        VICTORY_CARD_ROOM_FOR_TARGETS_MB = '1600'; VICTORY_RECYCLE_COMPARE_SLOTS = '1'
+        VICTORY_SLOT_EVICT = '1'; VICTORY_ALLOCATOR_TRIM = '1'; VICTORY_BUDGET_PACK = '1'
     }
     $dlss = 'off'
     if (Test-Dlss) {
