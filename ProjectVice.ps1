@@ -152,6 +152,9 @@ function Get-Switches($s) {
         VICTORY_SHOW_NEW_LATER = '1'; VICTORY_POOL_SMALL = '0'; VICTORY_TABLED_REREAD = '1'; VICTORY_QUEUE_HOST_TEXTURES = '0'
         VICTORY_HEAP_SYNC_FIRST = '1'; VICTORY_SYNC_IN_PLACE = '1'; VICTORY_SPANS_QUICK = '1'; VICTORY_SYNC_FINE = '1'
         VICTORY_HEAP_SYNC_AT_SUBMIT = '1'; VICTORY_AMBIENT = '0.8'; VICTORY_AMBIENT_AIR = '1.5'; VICTORY_AMBIENT_SPECULAR = '1'
+        # Reflections that miss take the light estimate along the scene's depth, which the light's stand-in copies
+        # (VIctory-NVIDIA-8GB 8f276fbc; the title's reflection rays bind no depth on these PCs). Other ports ignore it.
+        VICTORY_AMBIENT_SPECULAR_DEPTH = 'copy'
         VICTORY_EARLY_DEPTH = '1'; VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298'; VICTORY_PIPELINE_BOOK = '1'
     }
     $dlss = 'off'
