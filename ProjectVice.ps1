@@ -143,18 +143,24 @@ $modes = @{ fast = 'performance'; balanced = 'quality'; best = 'dlaa' }
 function Get-Switches($s) {
     $v = [ordered]@{
         VICTORY_THIN = '1'; VICTORY_JOIN_PARTS = '8'; VICTORY_RELAY = '2'; VICTORY_RELAY_COPY = '1'; VICTORY_WIDE_BACK = '1'
-        VICTORY_CARD_REHASH_RUNS = '1'; VICTORY_JOIN_COPIES = '1'; VICTORY_CARD_STEPS = '2'; VICTORY_CARD_AWAKE = '1'
+        VICTORY_CARD_REHASH_RUNS = '1'; VICTORY_JOIN_COPIES = '1'; VICTORY_CARD_STEPS = '2'
+        # As PLAY_8GB.cmd since VIctory-NVIDIA-8GB 20d8f7b4, measured on an RTX 4060 Laptop (Series S, DLSS
+        # Quality): with small textures at the default 4 KiB placements, 17.0 -> 18.6 fps and more free RAM.
+        VICTORY_CARD_AWAKE = '0'; VICTORY_PLACED_ORDER = '1'; VICTORY_HEAP_RECHECK = '0'
         VICTORY_CARD_BUFFERS_MIN_KB = '64'; VICTORY_INDIRECT_WINDOW = '1'; VICTORY_INDIRECT_BATCH = '2'
         VICTORY_UPLOAD_AHEAD = '1'; VICTORY_SHOW_AFTER = '1'; VICTORY_MAP_THREADS = '1'
         VICTORY_WC_NO_BACK = '1'; VICTORY_WC_NO_BACK_MIN_KB = '1024'; VICTORY_SOFT_VIEWS = 'copies'
         VICTORY_TEXTURE_POOL = '1'; VICTORY_RIPE_BLOCKS = '0'; VICTORY_TEXTURE_NO_WAIT = '1'; VICTORY_TEXTURE_CATCHUP = '0'
         VICTORY_TEXTURE_STAGE_MS = '16'; VICTORY_LEVELS_ON_DEMAND = '0'; VICTORY_PRELUDE_UPLOADS = '1'
-        VICTORY_SHOW_NEW_LATER = '1'; VICTORY_POOL_SMALL = '0'; VICTORY_TABLED_REREAD = '1'; VICTORY_QUEUE_HOST_TEXTURES = '0'
+        VICTORY_SHOW_NEW_LATER = '1'; VICTORY_TABLED_REREAD = '1'; VICTORY_QUEUE_HOST_TEXTURES = '0'
         VICTORY_HEAP_SYNC_FIRST = '1'; VICTORY_SYNC_IN_PLACE = '1'; VICTORY_SPANS_QUICK = '1'; VICTORY_SYNC_FINE = '1'
         VICTORY_HEAP_SYNC_AT_SUBMIT = '1'; VICTORY_AMBIENT = '0.8'; VICTORY_AMBIENT_AIR = '1.5'; VICTORY_AMBIENT_SPECULAR = '1'
         # Reflections that miss take the light estimate along the scene's depth, which the light's stand-in copies
         # (VIctory-NVIDIA-8GB 8f276fbc; the title's reflection rays bind no depth on these PCs). Other ports ignore it.
         VICTORY_AMBIENT_SPECULAR_DEPTH = 'copy'
+        # Every ray misses and the passes that only serve rays are left out (VI-BR-PORT, in VIctory-NVIDIA-8GB since
+        # 325d0ff9): no black faces from shadow rays that hit leftovers. A translation switch: the next run translates.
+        VICTORY_RT_MISS = '1'
         VICTORY_EARLY_DEPTH = '1'; VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298'; VICTORY_PIPELINE_BOOK = '1'
     }
     $dlss = 'off'
