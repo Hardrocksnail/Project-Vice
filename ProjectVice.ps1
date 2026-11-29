@@ -177,6 +177,10 @@ function Get-Switches($s) {
         $v.VICTORY_DLSS = '1'; $v.VICTORY_DLSS_MODE = $dlss; $v.VICTORY_STREAMLINE_DIR = $streamline
         if ((Test-Hags) -and [int]$s.FrameGen -gt 0) {
             $v.VICTORY_FRAMEGEN = '1'; $v.VICTORY_FRAMEGEN_X = [string][int]$s.FrameGen; $v.VICTORY_TEXTURE_ROOM_PERCENT = '80'
+            # Reflex's low latency mode off (VIctory-NVIDIA-8GB's default since 2026-11-29): the port never calls
+            # Reflex's sleep, so the mode only made each present wait for the card. Measured on an RTX 4060 Laptop
+            # (Series S, DLSS Quality, 2x frame generation): 17.1 -> 19.3 fps rendered, the same picture. Other ports ignore it.
+            $v.VICTORY_REFLEX_MODE = '0'
         }
     }
     if ($s.Output -ne 'default') { $v.VICTORY_DISPLAY_MODE = $sizes[[string]$s.Output] }
