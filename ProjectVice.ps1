@@ -167,6 +167,10 @@ function Get-Switches($s) {
         # not 3072, which in the Series S profile kept 1831 MB from the textures; the other four give memory back.
         VICTORY_CARD_ROOM_FOR_TARGETS_MB = '1600'; VICTORY_RECYCLE_COMPARE_SLOTS = '1'
         VICTORY_SLOT_EVICT = '1'; VICTORY_ALLOCATOR_TRIM = '1'; VICTORY_BUDGET_PACK = '1'
+        # Big card copies compared only where written lately (trustno1-coder/VIctory-NVIDIA's lazy compare, in
+        # VIctory-NVIDIA-8GB's PLAY_8GB since 6e1d4d2b): on an RTX 4060 Laptop (Series S, DLSS Quality, 2x frame
+        # generation) 17.5 -> 20.2-21.0 fps rendered, the same picture. Ports without it ignore it.
+        VICTORY_LAZY_COMPARE_MB = '64'
     }
     $dlss = 'off'
     if (Test-Dlss) {
